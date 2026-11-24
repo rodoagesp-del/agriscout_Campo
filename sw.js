@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriscout-cache-v6'; // v6 para activar scroll en evaluación y cabecera fija
+const CACHE_NAME = 'agriscout-cache-v7'; // v7 para límites 3 sigma (últimos 3 meses) y líneas en gráfica
 const urlsToCache = [
     './',
     './index.html',
