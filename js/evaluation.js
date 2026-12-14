@@ -12,10 +12,39 @@ function isPointInPolygon(point, vs) {
     return inside;
 }
 
-function startEvaluation() {
+function startEvaluation(preselectedTreeId = null) {
     if (!currentLocation) return showToast("Esperando señal GPS para ubicar el árbol...");
 
-    const zone = appData.zones.find(z => isPointInPolygon([currentLocation.lat, currentLocation.lng], z.polygon));
+    if (!appData.trees || appData.trees.length === 0) {
+        return alert("⚠️ No hay mallas de árboles cargadas. Sincroniza con la nube primero.");
+    }
+
+    let targetTree = null;
+    let distToTree = Infinity;
+
+    if (preselectedTreeId) {
+        targetTree = appData.trees.find(t => t.id === preselectedTreeId);
+        if (!targetTree || targetTree.status === 'empty') {
+            return showToast("Este punto no tiene un árbol activo para evaluar.");
+        }
+        distToTree = getDistanceMeters(currentLocation.lat, currentLocation.lng, targetTree.lat, targetTree.lng);
+        if (distToTree > MAX_FIELD_DISTANCE_METERS) {
+            return alert(`🚫 Fuera de rango: estás a ${distToTree.toFixed(1)}m del árbol ${targetTree.code}.\nDebes estar en campo a máximo ${MAX_FIELD_DISTANCE_METERS} metros del árbol.`);
+        }
+    } else {
+        // Si tocó el botón grande "INICIAR", busca automáticamente el árbol de malla a <= 3m
+        const nearest = findNearestGridTree(currentLocation.lat, currentLocation.lng);
+        if (!nearest || nearest.distance > MAX_FIELD_DISTANCE_METERS) {
+            const distMsg = nearest ? `El árbol más cercano (${nearest.tree.code}) está a ${nearest.distance.toFixed(1)}m.` : 'No hay árboles cercanos.';
+            return alert(`🚫 Debes estar a máximo ${MAX_FIELD_DISTANCE_METERS}m de un árbol de malla para iniciar el muestreo.\n${distMsg}`);
+        }
+        targetTree = nearest.tree;
+        distToTree = nearest.distance;
+    }
+
+    const zone = targetTree.zoneId && targetTree.zoneId !== 'unknown'
+        ? appData.zones.find(z => z.id === targetTree.zoneId)
+        : appData.zones.find(z => isPointInPolygon([currentLocation.lat, currentLocation.lng], z.polygon));
 
     currentEvaluation = {
         id: 'eval_' + Date.now(),
@@ -23,7 +52,8 @@ function startEvaluation() {
         lat: currentLocation.lat,
         lng: currentLocation.lng,
         zoneId: zone ? zone.id : 'unknown',
-        treeTypeId: null,
+        treeTypeId: targetTree.treeTypeId || null,
+        treeId: targetTree.id,
         data: {}
     };
 
@@ -33,8 +63,18 @@ function startEvaluation() {
         ? `<span class="text-emerald-600 font-black">${zone.name}</span>`
         : '<span class="text-red-500 font-bold">Fuera de los sectores</span>';
 
-    // Renderizar variedades de árbol
+    // Mostrar banner bloqueado con el árbol verificado por GPS
+    const grid = (appData.grids || []).find(g => g.id === targetTree.gridId);
+    const treeBanner = document.getElementById('evalLockedTreeBanner');
+    if (treeBanner) {
+        treeBanner.innerHTML = `<i class="fa-solid fa-tree mr-1"></i> Árbol verificado: <b>${targetTree.code}</b> (${grid ? grid.name : 'Malla'}) • Distancia GPS: <b>${distToTree.toFixed(1)}m</b>`;
+    }
+
     renderTreeTypesLite();
+    if (targetTree.treeTypeId) {
+        const ttSel = document.getElementById('evalTreeTypeSelect');
+        if (ttSel) ttSel.value = targetTree.treeTypeId;
+    }
 
     renderEvaluationForm();
 }
@@ -119,17 +159,17 @@ function cancelEvaluation() {
 // Actualiza el sector manualmente en caso de que el GPS se haya quedado pegado
 function updateCurrentSector() {
     if (!currentLocation || !currentEvaluation) return showToast("No hay señal GPS actual");
-    
+
     const zone = appData.zones.find(z => isPointInPolygon([currentLocation.lat, currentLocation.lng], z.polygon));
-    
+
     currentEvaluation.zoneId = zone ? zone.id : 'unknown';
     currentEvaluation.lat = currentLocation.lat;
     currentEvaluation.lng = currentLocation.lng;
-    
+
     document.getElementById('evalZoneName').innerHTML = zone
         ? `<span class="text-emerald-600 font-black">${zone.name}</span>`
         : '<span class="text-red-500 font-bold">Fuera de los sectores</span>';
-        
+
     showToast("📍 Sector actualizado con GPS reciente");
 }
 
@@ -148,13 +188,23 @@ function renderTreeTypesLite() {
 // ✅ NUEVO: Guardado Seguro (Fetch -> Push -> Upload)
 async function safeSaveAndUpload() {
     const btnSave = document.getElementById('btnSaveEval');
-    
+
+    // Re-verificar geocerca de 3 metros antes de subir
+    if (!currentLocation) return alert("❌ Sin señal GPS. No se puede validar tu ubicación en campo.");
+    const targetTree = (appData.trees || []).find(t => t.id === currentEvaluation.treeId);
+    if (!targetTree) return alert("❌ Error: la evaluación no tiene un árbol de malla asignado.");
+
+    const currentDist = getDistanceMeters(currentLocation.lat, currentLocation.lng, targetTree.lat, targetTree.lng);
+    if (currentDist > MAX_FIELD_DISTANCE_METERS) {
+        return alert(`🚫 Guardado bloqueado: te alejaste a ${currentDist.toFixed(1)}m del árbol ${targetTree.code}.\nVuelve a acercarte a ≤ ${MAX_FIELD_DISTANCE_METERS}m para guardar.`);
+    }
+
     // Validar variedad
     if (appData.treeTypes && appData.treeTypes.length > 0) {
         currentEvaluation.treeTypeId = document.getElementById('evalTreeTypeSelect').value || null;
     }
 
-    // Validar ítems vacíos con la misma lógica flexible que ya tenías
+    // Validar ítems vacíos
     let formIncompleto = false;
     appData.categories.forEach(cat => cat.items.forEach(item => {
         if (!currentEvaluation.data[item.id] || currentEvaluation.data[item.id].presence === undefined) formIncompleto = true;
@@ -168,39 +218,44 @@ async function safeSaveAndUpload() {
         }));
     }
 
-    // Bloquear botón para evitar dobles envíos
     btnSave.disabled = true;
     btnSave.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Subiendo...';
 
     try {
-        // PASO 1: Descargar silenciosamente la última data para no borrar lo de otros
+        // PASO 1: Descargar última data de la nube
         const res = await fetch(CLOUD_API_URL);
         if (res.ok) {
             const cloudData = await res.json();
-            if (cloudData && cloudData.evaluations) appData = cloudData;
+            if (cloudData && cloudData.evaluations) {
+                appData = cloudData;
+                if (!appData.grids) appData.grids = [];
+                if (!appData.trees) appData.trees = [];
+            }
         }
 
-        // PASO 2: Sumar nuestra nueva evaluación a la data fresca
+        // PASO 2: Sumar evaluación y confirmar árbol si estaba pendiente
         appData.evaluations.push(currentEvaluation);
+        const cloudTree = appData.trees.find(t => t.id === currentEvaluation.treeId);
+        if (cloudTree && cloudTree.status === 'pending') cloudTree.status = 'active';
         saveData();
 
-        // PASO 3: Subir la data combinada a la nube
+        // PASO 3: Subir a la nube
         const pushRes = await fetch(CLOUD_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(appData)
         });
-        
+
         if (!pushRes.ok) throw new Error("Fallo al subir");
-        
-        showToast("✅ Muestra guardada y sincronizada en la nube");
-        cancelEvaluation(); // Oculta el form y vuelve a la pantalla inicial
-        
+
+        if (typeof renderZonesOnMap === 'function') renderZonesOnMap();
+        if (typeof renderGridsOnMap === 'function') renderGridsOnMap();
+        showToast(`✅ Muestra guardada en árbol ${targetTree.code} y sincronizada`);
+        cancelEvaluation();
+
     } catch (error) {
         console.error("Error al guardar seguro:", error);
-        alert("❌ Error de conexión al subir. La muestra se guardó en este dispositivo, pero debes subirla luego cuando tengas internet estable.");
-        
-        // Si falla el internet, al menos lo guardamos localmente
+        alert("❌ Error de conexión al subir. La muestra se guardó en este dispositivo.");
         if (!appData.evaluations.includes(currentEvaluation)) appData.evaluations.push(currentEvaluation);
         saveData();
         cancelEvaluation();

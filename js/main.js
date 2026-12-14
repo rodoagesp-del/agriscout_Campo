@@ -23,15 +23,17 @@ window.onload = async () => {
     } catch (e) {
         console.warn('No se pudo inicializar el mapa:', e);
     }
-    
+
     // 2. Sincronizar con la nube
     try {
         const response = await fetch(CLOUD_API_URL);
         if (!response.ok) throw new Error("Error HTTP");
-        
+
         const cloudData = await response.json();
         if (cloudData && cloudData.zones && cloudData.categories) {
             appData = cloudData;
+            if (!appData.grids) appData.grids = [];
+            if (!appData.trees) appData.trees = [];
             if (typeof saveData === 'function') saveData();
         }
     } catch (error) {
@@ -41,10 +43,15 @@ window.onload = async () => {
         const overlay = document.getElementById('loadingOverlay');
         if (overlay) overlay.classList.add('opacity-0', 'pointer-events-none');
 
+        // Asegurar estructuras mínimas
+        if (!appData.grids) appData.grids = [];
+        if (!appData.trees) appData.trees = [];
+
         // Render seguros (con guard interno)
         try { if (typeof renderTreeTypesLite === 'function') renderTreeTypesLite(); } catch (e) { console.warn(e); }
         try { if (typeof renderZonesOnMap === 'function') renderZonesOnMap(); } catch (e) { console.warn(e); }
-        
+        try { if (typeof renderGridsOnMap === 'function') renderGridsOnMap(); } catch (e) { console.warn(e); }
+
         // ✅ Forzar recálculo del mapa tras ocultar el overlay
         setTimeout(() => {
             if (typeof map !== 'undefined' && map) {

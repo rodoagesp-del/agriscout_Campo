@@ -101,3 +101,28 @@ body {
         overflow: visible !important;
     }
 }
+
+/* =========================================================
+   MAPA EXPANDIBLE (PANTALLA COMPLETA) Y ETIQUETAS DE MALLA
+   ========================================================= */
+#mapWrapper.map-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    z-index: 500 !important;
+    border-bottom: none !important;
+}
+
+.grid-axis-label {
+    background: rgba(15, 23, 42, 0.72);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}

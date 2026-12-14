@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriscout-cache-v7'; // v7 para límites 3 sigma (últimos 3 meses) y líneas en gráfica
+const CACHE_NAME = 'agriscout-cache-v8'; // v8: mallas, geocerca 3m y visor de árbol
 const urlsToCache = [
     './',
     './index.html',
@@ -6,6 +6,7 @@ const urlsToCache = [
     './js/data.js',
     './js/ui.js',
     './js/map.js',
+    './js/grid.js',
     './js/config.js',
     './js/evaluation.js',
     './js/reports.js',

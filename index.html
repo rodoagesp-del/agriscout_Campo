@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>AgriScout - Monitoreo de Campo</title>
-    
+
     <!-- Metadatos PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#059669">
@@ -44,34 +44,38 @@
 
     <!-- Main Content Area -->
     <main class="flex-1 overflow-hidden flex flex-col relative" id="mainContainer">
-        
+
         <!-- TAB 1: Evaluar (Mapa 1/3 + Formulario 2/3) -->
         <section id="tab-eval" class="tab-content active h-full flex flex-col">
-            
-            <!-- MAPA (1/3 Superior) -->
-            <div class="h-1/3 min-h-[200px] w-full relative z-0 border-b-4 border-emerald-600 shadow-md shrink-0">
+
+            <!-- MAPA (1/3 Superior, expandible a pantalla completa) -->
+            <div id="mapWrapper" class="h-1/3 min-h-[200px] w-full relative z-0 border-b-4 border-emerald-600 shadow-md shrink-0">
                 <div id="map" class="w-full h-full"></div>
+                <!-- Botón flotante para expandir/contraer mapa -->
+                <button id="btnToggleMapFullscreen" onclick="toggleMapFullscreen()" class="absolute bottom-16 right-4 z-[400] bg-slate-800 text-white p-3 rounded-full shadow-lg border-2 border-white" title="Expandir mapa">
+                    <i class="fa-solid fa-expand"></i>
+                </button>
                 <!-- Botón flotante para recentrar -->
-                <button onclick="centerMapOnUser()" class="absolute bottom-4 right-4 z-[400] bg-blue-600 text-white p-3 rounded-full shadow-lg border-2 border-white">
+                <button onclick="centerMapOnUser()" class="absolute bottom-4 right-4 z-[400] bg-blue-600 text-white p-3 rounded-full shadow-lg border-2 border-white" title="Mi ubicación">
                     <i class="fa-solid fa-location-crosshairs"></i>
                 </button>
             </div>
 
             <!-- FORMULARIO DE EVALUACIÓN (2/3 Inferior con scroll) -->
             <div class="flex-1 min-h-0 overflow-y-auto p-4 bg-gray-100 pb-28 sector-scroll">
-                
+
                 <div id="evalStartScreen" class="bg-white rounded-lg shadow-sm border p-6 text-center mt-4">
                     <!-- NUEVO: Indicador de estado del GPS -->
                     <div id="gpsStatus" class="text-sm font-bold mb-4 text-slate-600 bg-slate-100 py-2 rounded-lg border border-slate-200">
                         <i class="fa-solid fa-satellite-dish animate-pulse mr-2 text-blue-500"></i> Buscando satélites...
                     </div>
-                    
+
                     <button class="bg-emerald-600 text-white w-32 h-32 rounded-full font-bold text-xl shadow-lg shadow-emerald-200 flex flex-col items-center justify-center mx-auto hover:bg-emerald-700 transition active:scale-95" onclick="startEvaluation()">
                         <i class="fa-solid fa-tree text-4xl mb-2"></i> INICIAR
                     </button>
-                    
+
                     <p class="text-sm text-slate-500 mt-4 font-medium">Registrar nuevo árbol en GPS actual</p>
-                    
+
                     <!-- NUEVO: Botón de reintento si falla el GPS -->
                     <button id="retryGpsBtn" onclick="startGPS()" class="hidden mt-3 text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 py-1.5 px-4 rounded-full font-bold transition mx-auto">
                         <i class="fa-solid fa-rotate-right mr-1"></i> Reintentar Conexión GPS
@@ -89,7 +93,10 @@
                             <i class="fa-solid fa-rotate-right"></i> Actualizar
                         </button>
                     </div>
-                    
+
+                    <!-- Árbol de malla verificado por GPS (bloqueado) -->
+                    <div id="evalLockedTreeBanner" class="mb-3 p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-semibold text-center"></div>
+
                     <!-- Selector de Tipo de Árbol -->
                     <div id="evalTreeTypeContainer" class="mb-4">
                         <label class="text-xs font-bold text-blue-800 uppercase block mb-1">Variedad de Árbol:</label>
@@ -113,7 +120,7 @@
         <!-- TAB 2: Reportes -->
         <section id="tab-report" class="tab-content overflow-y-auto h-full p-4 pb-24">
             <h2 class="text-2xl font-bold mb-4 text-emerald-800">Reportes de Campo</h2>
-            
+
             <div class="bg-white rounded-lg shadow p-4 mb-4">
                 <!-- Filtros Principales -->
                 <div class="flex flex-col sm:flex-row gap-2 mb-2">
@@ -192,9 +199,9 @@
                         <p id="reportDate" class="text-slate-500 text-sm font-medium mt-1"></p>
                         <p id="reportZoneTitle" class="font-bold mt-2 text-lg text-slate-700">Filtro: Todos los sectores</p>
                     </div>
-                    
+
                     <div id="reportMapContainer" class="mb-6 h-64 w-full rounded border-2 border-slate-300 z-0 relative"></div>
-                    
+
                     <div id="reportStats" class="flex flex-col gap-6"></div>
                 </div>
 
@@ -237,12 +244,61 @@
             </li>
         </ul>
     </nav>
+
     <div id="toast" class="fixed top-10 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-2xl transition-opacity duration-300 opacity-0 pointer-events-none z-[10000] font-bold text-center text-sm border border-slate-700"></div>
+
+    <!-- Modal Visualizador de Árbol (Solo Lectura + Evaluar si <= 3m) -->
+    <div id="treeModal" class="hidden fixed inset-0 bg-black/50 z-[1000] flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[85vh] overflow-y-auto p-4">
+            <div class="flex justify-between items-start border-b pb-2 mb-3">
+                <div>
+                    <h3 id="treeModalTitle" class="text-lg font-black text-indigo-900">Árbol</h3>
+                    <p id="treeModalCoords" class="text-xs text-slate-500"></p>
+                </div>
+                <button onclick="closeTreeModal()" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="flex items-center justify-between mb-3">
+                <span id="treeModalStatus"></span>
+            </div>
+
+            <!-- Pestañas internas -->
+            <div class="flex gap-2 mb-3">
+                <button id="btnTreeTabInfo" onclick="switchTreeModalTab('info')" class="flex-1 py-1.5 text-xs font-bold rounded bg-indigo-600 text-white">Ficha e Historial</button>
+                <button id="btnTreeTabEvo" onclick="switchTreeModalTab('evo')" class="flex-1 py-1.5 text-xs font-bold rounded bg-slate-200 text-slate-600">Evolución</button>
+            </div>
+
+            <!-- Sub-pestaña 1: Ficha e Historial -->
+            <div id="treeTabInfo">
+                <div id="treeModalDistance"></div>
+                <button id="btnEvalSelectedTree" onclick="evaluateSelectedTree()" class="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-bold text-sm mb-4 shadow">
+                    <i class="fa-solid fa-clipboard-check mr-2"></i> Evaluar este Árbol Ahora
+                </button>
+                <div class="border-t pt-3">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">Historial del Árbol:</h4>
+                    <div id="treeModalHistory" class="max-h-48 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- Sub-pestaña 2: Evolución Individual -->
+            <div id="treeTabEvo" class="hidden">
+                <div class="flex gap-2 mb-3">
+                    <select id="treeChartCatSelect" onchange="updateTreeChartItems()" class="flex-1 border p-1.5 rounded text-xs font-semibold"></select>
+                    <select id="treeChartItemSelect" onchange="generateTreeEvolutionChart()" class="flex-1 border p-1.5 rounded text-xs font-semibold"></select>
+                </div>
+                <div class="relative w-full h-56">
+                    <canvas id="treeEvolutionChart"></canvas>
+                </div>
+                <div id="treeChartNoData" class="hidden text-center py-8 text-xs font-bold text-slate-400">Sin datos para graficar en este árbol.</div>
+            </div>
+        </div>
+    </div>
 
     <!-- ARCHIVOS JS MODULARIZADOS -->
     <script src="js/data.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/map.js"></script>
+    <script src="js/grid.js"></script>
     <script src="js/config.js"></script>
     <script src="js/evaluation.js"></script>
     <script src="js/reports.js"></script>

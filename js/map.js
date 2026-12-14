@@ -9,7 +9,7 @@ function initMap() {
 
     // Iniciar mapa con satélite por defecto
     map = L.map('map', {
-        layers: [mapaSatelite] 
+        layers: [mapaSatelite]
     }).setView([-12.0464, -77.0428], 13);
 
     // Control para alternar capas
@@ -21,7 +21,9 @@ function initMap() {
 
     map.addLayer(drawnItems);
     map.addLayer(drawingMarkers);
+    map.addLayer(gridLayer);
     renderZonesOnMap();
+    if (typeof renderGridsOnMap === 'function') renderGridsOnMap();
     startGPS();
 }
 
@@ -115,10 +117,10 @@ function renderZonesOnMap() {
 
     if (appData.evaluations && appData.evaluations.length > 0) {
         appData.evaluations.forEach(ev => {
-            if (ev.lat && ev.lng) {
+            if (ev.lat && ev.lng && !ev.treeId) {
                 L.circleMarker([ev.lat, ev.lng], {
                     color: '#ffffff', fillColor: '#ef4444', radius: 6, fillOpacity: 1, weight: 2
-                }).addTo(drawnItems).bindPopup('<b>🌳 Árbol Evaluado</b>');
+                }).addTo(drawnItems).bindPopup('<b>🌳 Árbol Evaluado (Libre)</b>');
             }
         });
     }
@@ -221,4 +223,20 @@ function toggleEditZone(id, btnElement) {
         btnElement.innerHTML = '<i class="fa-solid fa-floppy-disk"></i>';
         showToast("Arrastra los vértices blancos para editar y presiona guardar");
     }
+}
+
+// ✅ NUEVA FUNCIÓN: Expandir / contraer mapa a pantalla completa
+function toggleMapFullscreen() {
+    const wrapper = document.getElementById('mapWrapper');
+    const btn = document.getElementById('btnToggleMapFullscreen');
+    if (!wrapper || !btn) return;
+
+    const isFull = wrapper.classList.toggle('map-fullscreen');
+    btn.innerHTML = isFull
+        ? '<i class="fa-solid fa-compress"></i>'
+        : '<i class="fa-solid fa-expand"></i>';
+
+    setTimeout(() => {
+        if (map) map.invalidateSize();
+    }, 150);
 }
