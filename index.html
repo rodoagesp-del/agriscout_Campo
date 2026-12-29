@@ -229,9 +229,48 @@
                 </div>
             </div>
         </section>
+
+        <!-- TAB 3: Informe Ejecutivo Gerencial -->
+        <section id="tab-exec" class="tab-content overflow-y-auto h-full p-4 pb-24">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                <h2 class="text-2xl font-bold text-emerald-800">Informe Gerencial</h2>
+                <button onclick="exportExecutivePDF()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow font-bold text-sm flex items-center gap-2 transition">
+                    <i class="fa-solid fa-file-pdf"></i> Descargar PDF
+                </button>
+            </div>
+
+            <!-- Filtros del Informe Gerencial -->
+            <div class="bg-white rounded-lg shadow p-4 mb-4 flex flex-col sm:flex-row gap-2 items-end">
+                <div class="flex-1 w-full">
+                    <label class="text-xs font-bold text-slate-500 uppercase">Variedad:</label>
+                    <select id="execTreeTypeSelect" class="border p-2 rounded w-full bg-white font-semibold text-sm outline-none focus:ring-2 focus:ring-emerald-500" onchange="generateExecutiveReport()">
+                        <option value="all">Todas las Variedades</option>
+                    </select>
+                </div>
+                <div class="flex-1 w-full">
+                    <label class="text-xs font-bold text-slate-500 uppercase">Desde (Opcional):</label>
+                    <input type="date" id="execDateStart" class="border p-2 rounded w-full text-sm outline-none focus:ring-2 focus:ring-emerald-500" onchange="generateExecutiveReport()">
+                </div>
+                <div class="flex-1 w-full">
+                    <label class="text-xs font-bold text-slate-500 uppercase">Hasta (Opcional):</label>
+                    <input type="date" id="execDateEnd" class="border p-2 rounded w-full text-sm outline-none focus:ring-2 focus:ring-emerald-500" onchange="generateExecutiveReport()">
+                </div>
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <button onclick="clearExecDateFilters()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded font-bold text-sm" title="Limpiar fechas">
+                        <i class="fa-solid fa-eraser"></i>
+                    </button>
+                    <button onclick="generateExecutiveReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded font-bold text-sm flex-1 sm:flex-none">
+                        <i class="fa-solid fa-rotate mr-1"></i> Actualizar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Documento Gerencial Renderizado -->
+            <div id="execReportSheet" class="bg-white rounded-lg shadow border overflow-hidden"></div>
+        </section>
     </main>
 
-    <!-- Bottom Navigation (Solo Evaluar y Reportes) -->
+    <!-- Bottom Navigation (Evaluar, Reportes y Ejecutivo) -->
     <nav class="bg-white border-t-2 border-gray-200 fixed bottom-0 w-full z-20 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
         <ul class="flex justify-around">
             <li class="flex-1">
@@ -244,6 +283,12 @@
                 <button class="w-full py-3 text-slate-400 flex flex-col items-center nav-btn" onclick="switchTab('report', this)">
                     <i class="fa-solid fa-chart-pie text-2xl mb-1"></i>
                     <span class="text-[11px] font-black uppercase">Reportes</span>
+                </button>
+            </li>
+            <li class="flex-1">
+                <button class="w-full py-3 text-slate-400 flex flex-col items-center nav-btn" onclick="switchTab('exec', this)">
+                    <i class="fa-solid fa-file-lines text-2xl mb-1"></i>
+                    <span class="text-[11px] font-black uppercase">Ejecutivo</span>
                 </button>
             </li>
         </ul>
@@ -306,6 +351,7 @@
     <script src="js/config.js"></script>
     <script src="js/evaluation.js"></script>
     <script src="js/reports.js"></script>
+    <script src="js/executive.js"></script>
     <script src="js/main.js"></script>
 
 </body>

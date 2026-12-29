@@ -130,3 +130,14 @@ body {
 .hide-grid-labels .grid-axis-label {
     display: none !important;
 }
+
+/* =========================================================
+   INFORME TÉCNICO GERENCIAL (VISTA Y PDF)
+   ========================================================= */
+.exec-sheet table {
+    border-collapse: collapse;
+}
+.exec-sheet th,
+.exec-sheet td {
+    border: 1px solid #cbd5e1;
+}

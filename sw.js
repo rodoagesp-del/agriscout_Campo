@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriscout-cache-v9'; // v9: overzoom 23, etiquetas por zoom y filtro Solo Referenciales
+const CACHE_NAME = 'agriscout-cache-v10'; // v10: Informe Técnico Gerencial automático + PDF
 const urlsToCache = [
     './',
     './index.html',
@@ -10,6 +10,7 @@ const urlsToCache = [
     './js/config.js',
     './js/evaluation.js',
     './js/reports.js',
+    './js/executive.js',
     './js/main.js'
 ];
 

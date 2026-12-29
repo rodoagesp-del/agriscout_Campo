@@ -28,6 +28,9 @@ function switchTab(tabId, btnElement) {
         if (typeof updateReportZoneSelect === 'function') updateReportZoneSelect();
         if (typeof refreshCurrentReport === 'function') refreshCurrentReport();
     }
+    if (tabId === 'exec') {
+        if (typeof initExecutiveTab === 'function') initExecutiveTab();
+    }
 }
 
 function showToast(msg) {
