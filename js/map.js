@@ -3,13 +3,21 @@
 // =========================================================
 
 function initMap() {
-    // Definir capas base
-    const mapaNormal = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
-    const mapaSatelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles &copy; Esri' });
+    // Definir capas base con Overzoom (zoom nativo 19, zoom digital hasta 23)
+    const mapaNormal = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxNativeZoom: 19,
+        maxZoom: 23
+    });
+    const mapaSatelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxNativeZoom: 19,
+        maxZoom: 23,
+        attribution: 'Tiles &copy; Esri'
+    });
 
-    // Iniciar mapa con satélite por defecto
+    // Iniciar mapa con satélite por defecto permitiendo zoom extendido hasta 23
     map = L.map('map', {
-        layers: [mapaSatelite]
+        layers: [mapaSatelite],
+        maxZoom: 23
     }).setView([-12.0464, -77.0428], 13);
 
     // Control para alternar capas
@@ -24,6 +32,8 @@ function initMap() {
     map.addLayer(gridLayer);
     renderZonesOnMap();
     if (typeof renderGridsOnMap === 'function') renderGridsOnMap();
+    map.on('zoomend', updateMapLabelVisibility);
+    updateMapLabelVisibility();
     startGPS();
 }
 
@@ -239,4 +249,36 @@ function toggleMapFullscreen() {
     setTimeout(() => {
         if (map) map.invalidateSize();
     }, 150);
+}
+
+// =========================================================
+// NUEVAS FUNCIONES: Overzoom etiquetas y filtro Solo Referenciales
+// =========================================================
+
+let showOnlyReferenceTrees = false;
+
+function updateMapLabelVisibility() {
+    const mapEl = document.getElementById('map');
+    if (!mapEl || !map) return;
+    if (map.getZoom() < 18) {
+        mapEl.classList.add('hide-grid-labels');
+    } else {
+        mapEl.classList.remove('hide-grid-labels');
+    }
+}
+
+function toggleReferenceOnlyView() {
+    showOnlyReferenceTrees = !showOnlyReferenceTrees;
+    const btn = document.getElementById('btnToggleRefOnly');
+    if (btn) {
+        if (showOnlyReferenceTrees) {
+            btn.className = 'absolute bottom-28 right-4 z-[400] bg-pink-600 text-white p-3 rounded-full shadow-lg border-2 border-yellow-300';
+            btn.title = 'Mostrando solo referenciales (clic para ver todos)';
+        } else {
+            btn.className = 'absolute bottom-28 right-4 z-[400] bg-slate-800 text-white p-3 rounded-full shadow-lg border-2 border-white';
+            btn.title = 'Mostrar todos o solo referenciales';
+        }
+    }
+    if (typeof renderGridsOnMap === 'function') renderGridsOnMap();
+    showToast(showOnlyReferenceTrees ? "⭐ Mostrando solo árboles referenciales" : "🌳 Mostrando todos los árboles de malla");
 }

@@ -126,3 +126,7 @@ body {
     pointer-events: none;
     box-shadow: 0 1px 3px rgba(0,0,0,0.3);
 }
+
+.hide-grid-labels .grid-axis-label {
+    display: none !important;
+}

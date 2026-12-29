@@ -45,39 +45,42 @@ function renderGridsOnMap() {
 
     appData.grids.forEach(grid => {
         const gridTrees = (appData.trees || []).filter(t => t.gridId === grid.id);
+        const onlyRef = (typeof showOnlyReferenceTrees !== 'undefined' && showOnlyReferenceTrees);
 
-        if (grid.type === 'irregular') {
-            // Líneas reales (filas y columnas)
-            (grid.rowsLines || []).forEach(r => {
-                if (r.coords && r.coords.length > 1) {
-                    L.polyline(r.coords, { color: '#e9d5ff', weight: 1.5, opacity: 0.65, dashArray: '4,4' }).addTo(gridLayer);
-                    addAxisLabel(r.coords[0], r.label);
+        if (!onlyRef) {
+            if (grid.type === 'irregular') {
+                // Líneas reales (filas y columnas)
+                (grid.rowsLines || []).forEach(r => {
+                    if (r.coords && r.coords.length > 1) {
+                        L.polyline(r.coords, { color: '#e9d5ff', weight: 1.5, opacity: 0.65, dashArray: '4,4' }).addTo(gridLayer);
+                        addAxisLabel(r.coords[0], r.label);
+                    }
+                });
+                (grid.colsLines || []).forEach(c => {
+                    if (c.coords && c.coords.length > 1) {
+                        L.polyline(c.coords, { color: '#fde68a', weight: 1.5, opacity: 0.65, dashArray: '4,4' }).addTo(gridLayer);
+                        addAxisLabel(c.coords[0], c.label);
+                    }
+                });
+            } else {
+                // Malla clásica de 3 puntos
+                for (let r = 0; r < grid.rows; r++) {
+                    const rowTrees = gridTrees.filter(t => t.rowIdx === r).sort((a, b) => a.colIdx - b.colIdx);
+                    const rowPts = rowTrees.map(t => [t.lat, t.lng]);
+                    if (rowPts.length > 1) {
+                        L.polyline(rowPts, { color: '#ffffff', weight: 1, opacity: 0.45, dashArray: '3,3' }).addTo(gridLayer);
+                        const rowLabel = rowTrees[0].code.replace(/[0-9]/g, '');
+                        addAxisLabel(rowPts[0], rowLabel);
+                    }
                 }
-            });
-            (grid.colsLines || []).forEach(c => {
-                if (c.coords && c.coords.length > 1) {
-                    L.polyline(c.coords, { color: '#fde68a', weight: 1.5, opacity: 0.65, dashArray: '4,4' }).addTo(gridLayer);
-                    addAxisLabel(c.coords[0], c.label);
-                }
-            });
-        } else {
-            // Malla clásica de 3 puntos
-            for (let r = 0; r < grid.rows; r++) {
-                const rowTrees = gridTrees.filter(t => t.rowIdx === r).sort((a, b) => a.colIdx - b.colIdx);
-                const rowPts = rowTrees.map(t => [t.lat, t.lng]);
-                if (rowPts.length > 1) {
-                    L.polyline(rowPts, { color: '#ffffff', weight: 1, opacity: 0.45, dashArray: '3,3' }).addTo(gridLayer);
-                    const rowLabel = rowTrees[0].code.replace(/[0-9]/g, '');
-                    addAxisLabel(rowPts[0], rowLabel);
-                }
-            }
-            for (let c = 0; c < grid.cols; c++) {
-                const colTrees = gridTrees.filter(t => t.colIdx === c).sort((a, b) => a.rowIdx - b.rowIdx);
-                const colPts = colTrees.map(t => [t.lat, t.lng]);
-                if (colPts.length > 1) {
-                    L.polyline(colPts, { color: '#ffffff', weight: 1, opacity: 0.45, dashArray: '3,3' }).addTo(gridLayer);
-                    const colLabel = colTrees[0].code.replace(/[^0-9]/g, '');
-                    addAxisLabel(colPts[0], colLabel);
+                for (let c = 0; c < grid.cols; c++) {
+                    const colTrees = gridTrees.filter(t => t.colIdx === c).sort((a, b) => a.rowIdx - b.rowIdx);
+                    const colPts = colTrees.map(t => [t.lat, t.lng]);
+                    if (colPts.length > 1) {
+                        L.polyline(colPts, { color: '#ffffff', weight: 1, opacity: 0.45, dashArray: '3,3' }).addTo(gridLayer);
+                        const colLabel = colTrees[0].code.replace(/[^0-9]/g, '');
+                        addAxisLabel(colPts[0], colLabel);
+                    }
                 }
             }
         }
@@ -85,6 +88,8 @@ function renderGridsOnMap() {
         // Dibujar cada árbol / intersección
         gridTrees.forEach(tree => {
             const isRef = tree.isReference && tree.status !== 'empty';
+            if (onlyRef && !isRef) return;
+
             let fillColor = '#f59e0b'; // Pendiente
             let borderColor = '#ffffff';
             let radius = 5;

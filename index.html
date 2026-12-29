@@ -51,6 +51,10 @@
             <!-- MAPA (1/3 Superior, expandible a pantalla completa) -->
             <div id="mapWrapper" class="h-1/3 min-h-[200px] w-full relative z-0 border-b-4 border-emerald-600 shadow-md shrink-0">
                 <div id="map" class="w-full h-full"></div>
+                <!-- Botón flotante para ver todos o solo árboles referenciales -->
+                <button id="btnToggleRefOnly" onclick="toggleReferenceOnlyView()" class="absolute bottom-28 right-4 z-[400] bg-slate-800 text-white p-3 rounded-full shadow-lg border-2 border-white" title="Mostrar todos o solo referenciales">
+                    <i class="fa-solid fa-star text-yellow-300"></i>
+                </button>
                 <!-- Botón flotante para expandir/contraer mapa -->
                 <button id="btnToggleMapFullscreen" onclick="toggleMapFullscreen()" class="absolute bottom-16 right-4 z-[400] bg-slate-800 text-white p-3 rounded-full shadow-lg border-2 border-white" title="Expandir mapa">
                     <i class="fa-solid fa-expand"></i>

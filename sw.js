@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agriscout-cache-v8'; // v8: mallas, geocerca 3m y visor de árbol
+const CACHE_NAME = 'agriscout-cache-v9'; // v9: overzoom 23, etiquetas por zoom y filtro Solo Referenciales
 const urlsToCache = [
     './',
     './index.html',
